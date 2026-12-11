@@ -20,7 +20,7 @@ const path = require('path');
       title: el.querySelector('h2').textContent,
       katex: el.querySelectorAll('.katex').length,
       errors: [...el.querySelectorAll('.katex-error')].map(e => e.getAttribute('title') || e.textContent).slice(0, 5),
-      stray: (el.innerText.match(/\$/g) || []).length,
+      stray: (() => { const c = el.cloneNode(true); c.querySelectorAll('.katex').forEach(k => k.remove()); return (c.textContent.match(/\$/g) || []).length; })(),  // includes hidden answers
       items: el.querySelectorAll('.item').length,
       quiz: el.querySelectorAll('.q').length,
     }));
