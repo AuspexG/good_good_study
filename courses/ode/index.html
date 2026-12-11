@@ -594,9 +594,15 @@ COURSE({
   try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) {}
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e) {} }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
+  // Inside $...$ / $$...$$ a bare "<" would start an HTML tag ($0<r<R$ swallows text), so escape it before innerHTML.
+  function mathSafe(s){
+    return String(s == null ? '' : s).replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?:\\\$|[^$])+?\$/g, function(m){
+      return m.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    });
+  }
   function para(s){
     // blank line → paragraph break; bodies may contain HTML
-    s = String(s || '').trim();
+    s = mathSafe(s).trim();
     return s.split(/\n\s*\n/).map(function(p){ return /^\s*<(ul|ol|table|div|p)/i.test(p) ? p : '<p>' + p + '</p>'; }).join('');
   }
 
@@ -614,17 +620,17 @@ COURSE({
     toc.appendChild(li);
 
     var h = '<header><h2>' + esc(ch.num ? ch.num + '　' : '') + esc(ch.title) + '</h2>';
-    if (ch.summary) h += '<p class="summary">' + ch.summary + '</p>';
+    if (ch.summary) h += '<p class="summary">' + mathSafe(ch.summary) + '</p>';
     h += '</header>';
     if (ch.goals && ch.goals.length) {
-      h += '<div class="goals"><h4>复习目标</h4><ul>' + ch.goals.map(function(g){ return '<li>' + g + '</li>'; }).join('') + '</ul></div>';
+      h += '<div class="goals"><h4>复习目标</h4><ul>' + ch.goals.map(function(g){ return '<li>' + mathSafe(g) + '</li>'; }).join('') + '</ul></div>';
     }
     (ch.sections || []).forEach(function(sec){
       h += '<section class="sec"><h3>' + esc(sec.title) + '</h3>';
       (sec.items || []).forEach(function(it){
         var t = it.type || 'note';
         h += '<div class="item ' + t + '"><span class="tag">' + (TAGS[t] || t) + '</span>';
-        if (it.title) h += '<span class="ititle">' + it.title + '</span>';
+        if (it.title) h += '<span class="ititle">' + mathSafe(it.title) + '</span>';
         h += '<div class="body">' + para(it.body) + '</div>';
         if (it.solution) h += '<details class="sol"><summary>' + (t === 'example' ? '查看解答' : '展开') + '</summary>' + para(it.solution) + '</details>';
         h += '</div>';
@@ -635,7 +641,7 @@ COURSE({
       h += '<div class="quiz"><h3>本章自测</h3><div class="bar"><span>先自己作答，再点“显示答案”，并标记掌握情况。</span><button data-act="showall">全部显示</button><span class="tally"></span></div>';
       ch.quiz.forEach(function(q, qi){
         var qid = id + ':' + qi;
-        h += '<div class="q" data-q="' + qid + '"><div class="qtext"><span class="qn">' + (qi + 1) + '.</span><div>' + q.q + '</div></div>' +
+        h += '<div class="q" data-q="' + qid + '"><div class="qtext"><span class="qn">' + (qi + 1) + '.</span><div>' + mathSafe(q.q) + '</div></div>' +
              '<div class="ans">' + para(q.a) + '</div>' +
              '<div class="ctl"><button data-act="toggle">显示答案</button><button data-act="got">✓ 会了</button><button data-act="miss">✗ 没掌握</button></div></div>';
       });
