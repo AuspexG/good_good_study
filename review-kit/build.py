@@ -20,6 +20,11 @@ def build(course_dir: pathlib.Path) -> pathlib.Path:
         sys.exit(f"{src}: content must not contain '</script' (write it as '<\\/script')")
     if "COURSE(" not in content:
         sys.exit(f"{src}: content.js must call COURSE({{...}})")
+    for i, line in enumerate(content.splitlines(), 1):
+        if "${" in line:
+            print(f"warning: {src}:{i}: '${{' inside R`...` starts JS interpolation; write '$ {{' or '$\\{{'")
+        if re.search(r"""\b(title|body|solution|summary|q|a)\s*:\s*(['"])(?:(?!\2).)*?(?<!\\)\\[A-Za-z]""", line):
+            print(f"warning: {src}:{i}: LaTeX in a quoted string loses its backslashes; use R`...`")
     m = re.search(r"""\btitle\s*:\s*(?:R`([^`]*)`|["']([^"']*)["'])""", content)
     title = (m.group(1) or m.group(2)) if m else course_dir.name
     shell = SHELL.read_text(encoding="utf-8")
